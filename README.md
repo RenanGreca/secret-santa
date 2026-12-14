@@ -1,24 +1,20 @@
 # Secret Santa distributor service made in Go
 
 ## Usage
-Create a file `players/players.txt` containing the list of players (one per line).
-Create a file `.env` specifying the `SECRET_SANTA_URL` variable.
+Set `SECRET_SANTA_KEY` to a private key required to create or replace the player list. List creation is disabled if the key is not set. Optionally set `SECRET_SANTA_URL` to the public base URL of the service (for example, `https://santa.example.com`). If it is not set, links use the host and scheme of the request.
 
-Feel free to customize the `templates/template.html` file to your liking before building the image.
-
-Build the docker image:
+Build the Docker image:
 ```sh
 docker build --tag 'secret-santa' .
 ```
 
-During build, the program will shuffle the list of players and store the player/friend pairs internally in the image, in a `friends.json` file.
-This is done to ensure the pairs remain stable for each image and also to obfuscate the results to the person building it.
-
-Run the docker image:
+Run the app:
 ```sh
 docker compose up -d
 ```
 
-The links can be found in the `players/links.txt` file.
+Open the site at `http://localhost:6134/`, enter the creation key and one player per line, and submit the form. The site displays a private link for each player. Share each link only with its matching player. Submitting another list replaces the current assignments.
+
+The assignments are stored in `friends.json` so player links continue to work while the app is running. The player-facing page can still be customized in `templates/template.html`.
 
 

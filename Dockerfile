@@ -19,9 +19,7 @@ FROM alpine:latest
 WORKDIR /app
 
 COPY --from=build /app/secret-santa .
-COPY ./players/players.txt ./players/players.txt
-
-RUN /app/secret-santa shuffle
+COPY ./templates/ ./templates/
 
 EXPOSE 3000
 

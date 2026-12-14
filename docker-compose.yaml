@@ -9,6 +9,7 @@ services:
           - 6134:3000
         environment:
           - SECRET_SANTA_URL=${SECRET_SANTA_URL}
+          - SECRET_SANTA_KEY=${SECRET_SANTA_KEY}
         volumes:
           - ./players/:/app/players/
           - ./templates/:/app/templates/

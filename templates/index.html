@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Secret Santa</title>
+    <style>
+        body {
+            background-color: #f4f4f4;
+            color: #222;
+            font-family: sans-serif;
+            margin: 2rem auto;
+            max-width: 42rem;
+            padding: 0 1rem;
+        }
+        textarea {
+            box-sizing: border-box;
+            min-height: 14rem;
+            padding: 0.75rem;
+            width: 100%;
+        }
+        button {
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 0.75rem;
+            padding: 0.65rem 1rem;
+        }
+        .error {
+            color: #a00;
+        }
+        .links li {
+            margin: 0.75rem 0;
+            overflow-wrap: anywhere;
+        }
+        .notice {
+            background: #fff4cc;
+            padding: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Secret Santa</h1>
+    {{if .Links}}
+        <p class="notice">Assignments are ready. Share each link privately with the matching player. Anyone with a link can see that player's secret friend.</p>
+        <ul class="links">
+            {{range .Links}}
+                <li><strong>{{.Name}}:</strong> <a href="{{.URL}}">{{.URL}}</a></li>
+            {{end}}
+        </ul>
+        <p>Save these links before creating another list; a new list replaces the current assignments.</p>
+        <a href="/">Create another list</a>
+    {{else}}
+        <p>Enter the creation key and one player per line. At least two players are needed.</p>
+        {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+        <form method="post" action="/">
+            <label for="key">Creation key</label>
+            <input id="key" name="key" type="password" autocomplete="current-password" required>
+            <br><br>
+            <label for="players">Players</label>
+            <textarea id="players" name="players" required>{{.Players}}</textarea>
+            <button type="submit">Create links</button>
+        </form>
+    {{end}}
+</body>
+</html>
