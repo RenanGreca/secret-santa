@@ -60,6 +60,12 @@
             <textarea id="players" name="players" required>{{.Players}}</textarea>
             <button type="submit">Create links</button>
         </form>
+        <hr>
+        <form method="post" action="/links">
+            <label for="view-key">Creation key</label>
+            <input id="view-key" name="key" type="password" autocomplete="current-password" required>
+            <button type="submit">Show current allocation links</button>
+        </form>
     {{end}}
 </body>
 </html>

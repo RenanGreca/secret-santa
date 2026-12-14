@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -56,6 +57,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", homeHandler)
 	mux.HandleFunc("POST /{$}", createPlayersHandler)
+	mux.HandleFunc("POST /links", currentLinksHandler)
 	mux.HandleFunc("GET /{player}", playerHandler)
 
 	err := http.ListenAndServe(":3000", mux)
@@ -181,20 +183,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func createPlayersHandler(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
-	if err := r.ParseForm(); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		renderHome(w, PageData{Error: "Please submit a player list smaller than 64 KB."})
-		return
-	}
-	creationKey := os.Getenv("SECRET_SANTA_KEY")
-	if creationKey == "" {
-		http.Error(w, "List creation is disabled because SECRET_SANTA_KEY is not configured.", http.StatusServiceUnavailable)
-		return
-	}
-	if !validCreationKey(creationKey, r.FormValue("key")) {
-		w.WriteHeader(http.StatusForbidden)
-		renderHome(w, PageData{Error: "The creation key is incorrect. Please try again."})
+	if !authorizeForm(w, r) {
 		return
 	}
 
@@ -218,16 +207,65 @@ func createPlayersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	baseURL := strings.TrimRight(os.Getenv("SECRET_SANTA_URL"), "/")
-	if baseURL == "" {
-		scheme := "http"
-		if r.TLS != nil {
-			scheme = "https"
-		}
-		baseURL = scheme + "://" + r.Host
+	links := makeLinks(assignments, players, requestBaseURL(r))
+	renderHome(w, PageData{Players: playerText, Links: links})
+}
+
+func currentLinksHandler(w http.ResponseWriter, r *http.Request) {
+	if !authorizeForm(w, r) {
+		return
 	}
-	links := make([]Link, 0, len(players))
-	for _, name := range players {
+
+	assignments, err := getPlayers()
+	if err != nil || len(assignments) == 0 {
+		renderHome(w, PageData{Error: "There is no current player list to show."})
+		return
+	}
+
+	names := make([]string, 0, len(assignments))
+	for _, player := range assignments {
+		names = append(names, player["name"])
+	}
+	sort.Strings(names)
+	links := makeLinks(assignments, names, requestBaseURL(r))
+	renderHome(w, PageData{Links: links})
+}
+
+func authorizeForm(w http.ResponseWriter, r *http.Request) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
+	if err := r.ParseForm(); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		renderHome(w, PageData{Error: "Please submit a form smaller than 64 KB."})
+		return false
+	}
+	creationKey := os.Getenv("SECRET_SANTA_KEY")
+	if creationKey == "" {
+		http.Error(w, "List management is disabled because SECRET_SANTA_KEY is not configured.", http.StatusServiceUnavailable)
+		return false
+	}
+	if !validCreationKey(creationKey, r.FormValue("key")) {
+		w.WriteHeader(http.StatusForbidden)
+		renderHome(w, PageData{Error: "The creation key is incorrect. Please try again."})
+		return false
+	}
+	return true
+}
+
+func requestBaseURL(r *http.Request) string {
+	baseURL := strings.TrimRight(os.Getenv("SECRET_SANTA_URL"), "/")
+	if baseURL != "" {
+		return baseURL
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}
+
+func makeLinks(assignments Players, names []string, baseURL string) []Link {
+	links := make([]Link, 0, len(names))
+	for _, name := range names {
 		playerSlug := slug.Make(name)
 		entry := assignments[playerSlug]
 		links = append(links, Link{
@@ -235,7 +273,7 @@ func createPlayersHandler(w http.ResponseWriter, r *http.Request) {
 			URL:  fmt.Sprintf("%s/%s?token=%s", baseURL, playerSlug, entry["token"]),
 		})
 	}
-	renderHome(w, PageData{Players: playerText, Links: links})
+	return links
 }
 
 func validCreationKey(configuredKey, providedKey string) bool {
