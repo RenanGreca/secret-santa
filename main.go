@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"unicode"
@@ -28,7 +29,7 @@ type Player struct {
 
 const (
 	playersFile  = "players/players.txt"
-	friendsFile  = "friends.json"
+	friendsFile  = "data/friends.json"
 	templateFile = "templates/template.html"
 	indexFile    = "templates/index.html"
 )
@@ -162,6 +163,9 @@ func createAssignments(players []string) (Players, error) {
 func savePlayers(players Players) error {
 	contents, err := json.Marshal(players)
 	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(friendsFile), 0750); err != nil {
 		return err
 	}
 	return os.WriteFile(friendsFile, contents, 0600)

@@ -13,3 +13,7 @@ services:
         volumes:
           - ./players/:/app/players/
           - ./templates/:/app/templates/
+          - secret-santa-data:/app/data/
+
+volumes:
+    secret-santa-data:

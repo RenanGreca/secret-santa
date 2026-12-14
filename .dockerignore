@@ -1,4 +1,5 @@
 .git
 .env
 friends.json
+data/
 players/

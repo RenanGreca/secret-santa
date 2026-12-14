@@ -15,6 +15,6 @@ docker compose up -d
 
 Open the site at `http://localhost:6134/`, enter the creation key and one player per line, and submit the form. The site displays a private link for each player. Share each link only with its matching player. Submitting another list replaces the current assignments.
 
-The assignments are stored in `friends.json` so player links continue to work while the app is running. The player-facing page can still be customized in `templates/template.html`.
+The assignments are stored in `data/friends.json`. Docker Compose mounts a named volume there, so the current list survives container restarts and recreation. The player-facing page can still be customized in `templates/template.html`.
 
 
